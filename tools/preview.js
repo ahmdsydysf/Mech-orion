@@ -18,6 +18,8 @@ const NAMES = { storekeeper: 'Karim Store', mechanic: 'Mech One', admin: 'Ali Kh
 const ACTIVE = ROLE !== 'stopped', RROLE = ROLE === 'stopped' ? 'storekeeper' : ROLE;
 const EDIT = ACTIVE && ['storekeeper', 'deputy', 'manager', 'admin'].includes(ROLE), ADMIN = ACTIVE && ['admin', 'manager', 'deputy'].includes(ROLE), ISADM = ACTIVE && ROLE === 'admin';
 const ABOVE = ({ admin: [], manager: ['admin'], deputy: ['admin', 'manager'] })[ROLE] || [], LOCK = r => r === 'admin' ? 'ADMIN_ONLY' : 'MANAGER_ONLY';
+// the super admin is hidden from everyone below him (21 Dec 2026)
+const HID = r => r === 'admin' && !ISADM;
 const READ = EDIT || (ACTIVE && ['mechanic', 'viewer'].includes(ROLE));
 const USERS = [{ id: '00000000-0000-0000-0000-00000000000a', name: 'Ali Khan', username: 'ali', role: 'admin', active: true, created_at: '2026-10-01T08:00:00Z', last_sign_in_at: '2026-11-01T06:00:00Z' },
   { id: '00000000-0000-0000-0000-00000000000b', name: 'Karim Store', username: 'karim', role: 'storekeeper', active: true, created_at: '2026-10-02T08:00:00Z', last_sign_in_at: null },
@@ -29,9 +31,9 @@ function adminFn(b) {
   if (b.action === 'ping') return { ok: true };
   if (b.action === 'create') { const un = String(b.username || '').toLowerCase(); if (!String(b.name || '').trim()) return { error: 'NAME_REQUIRED' };
     if (!/^[a-z0-9][a-z0-9._-]{1,31}$/.test(un)) return { error: 'USERNAME_INVALID' }; if (String(b.password || '').length < 8) return { error: 'PASSWORD_WEAK' };
-    if (ABOVE.includes(b.role)) return { error: LOCK(b.role) }; if (USERS.some(u => u.username === un)) return { error: 'USERNAME_TAKEN' }; const id = '00000000-0000-0000-0000-' + String(++nid).padStart(12, '0');
+    if (ABOVE.includes(b.role)) return { error: HID(b.role) ? 'ROLE_INVALID' : LOCK(b.role) }; if (USERS.some(u => u.username === un)) return { error: 'USERNAME_TAKEN' }; const id = '00000000-0000-0000-0000-' + String(++nid).padStart(12, '0');
     USERS.push({ id, name: b.name.trim(), username: un, role: b.role, active: true, created_at: new Date().toISOString(), last_sign_in_at: null }); return { ok: true, id, username: un }; }
-  const u = USERS.find(x => x.id === b.id); if (!u) return { error: 'NOT_FOUND' }; if (ABOVE.includes(u.role)) return { error: LOCK(u.role) }; if (ABOVE.includes(b.role)) return { error: LOCK(b.role) };
+  const u = USERS.find(x => x.id === b.id); if (!u || HID(u.role)) return { error: 'NOT_FOUND' }; if (ABOVE.includes(u.role)) return { error: LOCK(u.role) }; if (ABOVE.includes(b.role)) return { error: HID(b.role) ? 'ROLE_INVALID' : LOCK(b.role) };
   if (b.action === 'update') { const loses = u.role === 'admin' && u.active && ((b.role && b.role !== 'admin') || b.active === false);
     if (u.id === ME && loses) return { error: 'SELF' }; if (loses && admins() <= 1) return { error: 'LAST_ADMIN' };
     if (b.password !== undefined && String(b.password).length < 8) return { error: 'PASSWORD_WEAK' };
@@ -214,7 +216,7 @@ window.supabase = { createClient: () => ({
     window.__calls.push({ rpc: n, a });
     if (NO463 && /^ms_/.test(n)) return { error: { code: 'PGRST202', message: 'Could not find the function public.' + n + ' in the schema cache' } };
     if (n === 'ms_bootstrap') return { data: { profile: { id: ROLE === 'admin' ? USERS[0].id : 'u-' + ROLE, name: NAMES[ROLE] || 'X', username: ROLE, role: RROLE, active: ACTIVE }, settings: {} } };
-    if (n === 'ms_user_list') return ADMIN ? { data: USERS.map(u => ({ ...u })) } : err('FORBIDDEN');
+    if (n === 'ms_user_list') return ADMIN ? { data: USERS.filter(u => !HID(u.role)).map(u => ({ ...u })) } : err('FORBIDDEN');
     if (!READ && /^ms_/.test(n) && n !== 'ms_post' && n !== 'ms_void') return { data: [] };
     if (n === 'ms_stock_list') return { data: stockList() };
     if (n === 'ms_plates') return { data: PLATES.map(x => ({ ...x })) };
