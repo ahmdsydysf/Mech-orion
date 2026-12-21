@@ -51,6 +51,8 @@ Deno.serve(async (req) => {
   const { data: mine } = await admin.from('profiles').select('role, active').eq('id', me).maybeSingle();
   if (!mine || !Object.hasOwn(ABOVE, mine.role) || !mine.active) return json({ error: 'FORBIDDEN' }, 403);
   const above = ABOVE[mine.role];
+  // the super admin is hidden from everyone below him (21 Dec 2026): his account is NOT_FOUND, his role ROLE_INVALID
+  const hidden = (role: string) => role === 'admin' && mine.role !== 'admin';
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: 'BAD_REQUEST' }, 400); }
@@ -73,7 +75,7 @@ Deno.serve(async (req) => {
       if (!userOk(username)) return json({ error: 'USERNAME_INVALID' });
       if (password.length < 8) return json({ error: 'PASSWORD_WEAK' });
       if (!ROLES.includes(role)) return json({ error: 'ROLE_INVALID' });
-      if (above.includes(role)) return json({ error: lockedErr(role) });
+      if (above.includes(role)) return json({ error: hidden(role) ? 'ROLE_INVALID' : lockedErr(role) });
       const email = `${username}@${DOMAIN}`;
       const { data: made, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
       if (error || !made?.user) {
@@ -88,13 +90,13 @@ Deno.serve(async (req) => {
     const id = String(body.id ?? '');
     if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'BAD_REQUEST' });
     const { data: target } = await admin.from('profiles').select('id, role, active, username').eq('id', id).maybeSingle();
-    if (!target) return json({ error: 'NOT_FOUND' });
+    if (!target || hidden(target.role)) return json({ error: 'NOT_FOUND' });   // the super admin: not there for anyone below him
     if (above.includes(target.role)) return json({ error: lockedErr(target.role) });
 
     if (action === 'update') {
       const patch: Record<string, unknown> = {};
       if (body.name !== undefined) { const n = String(body.name).trim().slice(0, 80); if (!n) return json({ error: 'NAME_REQUIRED' }); patch.name = n; }
-      if (body.role !== undefined) { const r = String(body.role); if (!ROLES.includes(r)) return json({ error: 'ROLE_INVALID' }); if (above.includes(r)) return json({ error: lockedErr(r) }); patch.role = r; }
+      if (body.role !== undefined) { const r = String(body.role); if (!ROLES.includes(r)) return json({ error: 'ROLE_INVALID' }); if (above.includes(r)) return json({ error: hidden(r) ? 'ROLE_INVALID' : lockedErr(r) }); patch.role = r; }
       if (body.active !== undefined) patch.active = !!body.active;
       const losesAdmin = target.role === 'admin' && target.active && ((patch.role !== undefined && patch.role !== 'admin') || patch.active === false);
       if (id === me && losesAdmin) return json({ error: 'SELF' });

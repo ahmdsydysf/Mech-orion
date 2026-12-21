@@ -168,6 +168,13 @@ check('the manager: ms_user_list and ms_admin', Array.isArray(await run('M', `se
 check('the deputy: ms_user_list, ms_admin, ms_editor, ms_reader', Array.isArray(await run('D', `select * from ms_user_list()`)) && /true/.test(JSON.stringify(await run('D', `select ms_admin() and ms_editor() and ms_reader() as a`))) && /MS_REASON_REQUIRED/.test(await val('D', `select ms_void($1, ' ')`, [is.id])), null);
 check('ms_user_list: admin, manager, deputy in that order', (await run('A', `select role from ms_user_list()`)).map(r => r.role).filter(r => ['admin', 'manager', 'deputy'].includes(r)).join() === 'admin,manager,deputy', null);
 check('ms_user_list: the admin only', Array.isArray(await run('A', `select * from ms_user_list()`)) && /MS_FORBIDDEN/.test(await run('K', `select * from ms_user_list()`)), null);
+// the super admin is hidden from everyone else (21 Dec 2026)
+for (const k of ['M', 'D']) {
+  check(`${k === 'M' ? 'the manager' : 'the deputy'}: no super admin in ms_user_list`, !(await run(k, `select role from ms_user_list()`)).some(r => r.role === 'admin') && (await run(k, `select role from ms_user_list()`)).length >= 4, await run(k, `select name, role from ms_user_list()`));
+  check(`${k === 'M' ? 'the manager' : 'the deputy'}: no super admin in profiles`, (await val(k, `select count(*)::int from profiles where role = 'admin'`)) === 0 && (await val(k, `select count(*)::int from profiles`)) >= 4, null);
+}
+check('the super admin sees himself and every account', (await val('A', `select count(*)::int from ms_user_list() where role = 'admin'`)) >= 1 && (await val('A', `select count(*)::int from profiles where role = 'admin'`)) >= 1, null);
+check('ms_super: the super admin only', (await val('A', `select ms_super()`)) === true && (await val('M', `select ms_super()`)) === false && (await val('D', `select ms_super()`)) === false, null);
 check('ms_bootstrap: my profile', (await val('K', `select ms_bootstrap()->'profile'->>'role'`)) === 'storekeeper', null);
 check('ms_set_first_admin: refused once an admin exists, and internal', /MS_ADMIN_EXISTS/.test(await run(null, `select ms_set_first_admin('k@orioncc.com', 'x')`))
   && !(await one(`select has_function_privilege('authenticated', 'ms_set_first_admin(text,text)', 'execute') x`)).x, null);

@@ -1385,3 +1385,29 @@ revoke execute on function ms_maint_types_before_write() from public, anon, auth
 revoke execute on function ms_job_cards_maint_check() from public, anon, authenticated;
 revoke execute on function ms_job_cards_remind() from public, anon, authenticated;
 notify pgrst, 'reload schema';
+
+-- ---------- 14. the super admin is hidden from everyone else (21 Dec 2026) ----------
+-- The owner: «مش عاوز يبان لاي حد السوبر ادمن ولا حتي في قائمة المستخدميين». An admin («سوبر أدمن») account is seen only by an
+-- admin: the list of accounts and the profiles table never show it to a manager or a deputy (nor to anyone else), and the Edge
+-- Function answers NOT_FOUND to a manager or deputy who names it.
+create or replace function ms_super() returns boolean
+language sql stable security definer set search_path = public as $fn$
+  select coalesce((select p.role = 'admin' and p.active from profiles p where p.id = auth.uid()), false);
+$fn$;
+create or replace function ms_user_list() returns table(id uuid, name text, username text, role text, active boolean, created_at timestamptz, last_sign_in_at timestamptz)
+language plpgsql stable security definer set search_path = public, auth as $fn$
+begin
+  if not exists (select 1 from profiles me where me.id = auth.uid() and me.role in ('admin', 'manager', 'deputy') and me.active) then raise exception 'MS_FORBIDDEN'; end if;
+  return query select p.id, p.name, p.username, p.role, p.active, p.created_at, u.last_sign_in_at
+    from profiles p left join auth.users u on u.id = p.id
+   where p.role <> 'admin' or p.id = auth.uid() or ms_super()
+   order by case p.role when 'admin' then 1 when 'manager' then 2 when 'deputy' then 3 when 'storekeeper' then 4 when 'mechanic' then 5 else 6 end, lower(p.name);
+end $fn$;
+drop policy if exists "profiles read" on profiles;
+create policy "profiles read" on profiles for select to authenticated
+  using (id = (select auth.uid()) or ((select ms_admin()) and (role <> 'admin' or (select ms_super()))));
+grant execute on function ms_super() to authenticated, service_role;
+revoke execute on function ms_super() from public, anon;
+grant execute on function ms_user_list() to authenticated, service_role;
+revoke execute on function ms_user_list() from public, anon;
+notify pgrst, 'reload schema';

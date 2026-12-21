@@ -10,7 +10,7 @@ const I18N = {
     usName: "الاسم", usUser: "اسم المستخدم (بالإنجليزية)", usUserHint: "حروف إنجليزية صغيرة وأرقام و . _ - — سيدخل به: {u}", usPass: "كلمة المرور (8 أحرف على الأقل)", usGen: "🎲 توليد",
     usRole: "الدور", usActiveLbl: "الحساب فعّال", usEdit: "تعديل المستخدم", usNewPass: "كلمة مرور جديدة", usSetPass: "حفظ كلمة المرور", usDel: "حذف المستخدم",
     usDelQ: "اضغط مرة أخرى لحذف {n} نهائيًا", usCreated: "تم إنشاء الحساب — أعطه هذه البيانات (لن تظهر مرة أخرى)", usPassSet: "تم تغيير كلمة المرور — أعطه هذه البيانات",
-    usCred: "بيانات الدخول", usCopy: "نسخ", usCopied: "تم النسخ ✓", usRoleHelp: "السوبر أدمن: كل شيء والمستخدمون · المدير: كل الصلاحيات ما عدا حسابات السوبر أدمن · الأدمن: كل الصلاحيات ما عدا حسابات المدير والسوبر أدمن · أمين المخزن: الأصناف والحركات · الميكانيكي والمشاهد: اطلاع فقط",
+    usCred: "بيانات الدخول", usCopy: "نسخ", usCopied: "تم النسخ ✓", usRoleHelpLow: "المدير: كل الصلاحيات · الأدمن: كل الصلاحيات ما عدا حسابات المدير · أمين المخزن: الأصناف والحركات · الميكانيكي والمشاهد: اطلاع فقط", usRoleHelp: "السوبر أدمن: كل شيء والمستخدمون · المدير: كل الصلاحيات ما عدا حسابات السوبر أدمن · الأدمن: كل الصلاحيات ما عدا حسابات المدير والسوبر أدمن · أمين المخزن: الأصناف والحركات · الميكانيكي والمشاهد: اطلاع فقط",
     errUserTaken: "اسم المستخدم هذا مستخدم لحساب آخر", errUserBad: "اسم المستخدم: حروف إنجليزية صغيرة وأرقام و . _ - من 2 إلى 32", errPassWeak: "كلمة المرور 8 أحرف على الأقل",
     errLastAdmin: "لا يمكن — يجب أن يبقى سوبر أدمن واحد فعّال على الأقل", errAdminOnly: "حسابات السوبر أدمن يتحكم فيها السوبر أدمن فقط", errManagerOnly: "حسابات المدير يتحكم فيها المدير والسوبر أدمن فقط", errSelf: "لا يمكنك حذف حسابك أو إيقافه أو إنزال دورك", errFnMissing: "دالة admin-users غير منشورة على Supabase — انشرها أولًا",
     notConfigured: "التطبيق غير مربوط بقاعدة بيانات بعد — املأ public/config.js (رابط Supabase والمفتاح العام).",
@@ -117,7 +117,7 @@ const I18N = {
     pushOn: "📱 تفعيل الإشعارات على هذا الجهاز", pushIsOn: "🔔 الإشعارات مفعّلة على هذا الجهاز", pushOff: "إيقاف", pushTest: "إرسال تجربة",
     pushNo: "هذا المتصفح لا يدعم الإشعارات. على الآيفون: أضف التطبيق إلى الشاشة الرئيسية أولًا ثم افتحه منها.", pushDenied: "الإشعارات ممنوعة لهذا الموقع — اسمح بها من إعدادات المتصفح ثم حاول مرة أخرى.",
     pushDone: "تم تفعيل الإشعارات على هذا الجهاز ✓", pushOffT: "تم إيقاف الإشعارات على هذا الجهاز", pushTestSent: "أُرسلت التجربة إلى {n} جهاز", pushFnMissing: "دالة maint-push غير منشورة على Supabase — انشرها أولًا",
-    pushHint: "يصلك إشعار كل يوم الساعة 9 صباحًا بالصيانة التي حان موعدها (للسوبر أدمن والمدير والأدمن).",
+    pushHint: "يصلك إشعار كل يوم الساعة 9 صباحًا بالصيانة التي حان موعدها (للسوبر أدمن والمدير والأدمن).", pushHintLow: "يصلك إشعار كل يوم الساعة 9 صباحًا بالصيانة التي حان موعدها (للمدير والأدمن).",
     tyDesc: "أنواع الصيانة (نوع الزيت، الفلتر، الخدمة) وعدد الأيام حتى التغيير القادم — تُختار في كارت الصيانة.", tyNew: "＋ نوع", tyNewT: "نوع صيانة جديد", tyEditT: "تعديل النوع",
     tyName: "اسم النوع", tyNamePh: "مثال: زيت محرك Quartz 20W-50", tyKind: "الفئة", tk_oil: "🛢 زيت", tk_filter: "🔘 فلتر", tk_service: "🔧 خدمة", tyPart: "الجزء", tyPartAny: "— عام —",
     tyItem: "صنف المخزن المرتبط", tyItemNone: "— بدون —", tyDays: "التذكير بعد (يوم)", tyEvery: "كل {n} يوم", tyNone: "لا توجد أنواع بعد", tyStopped: "موقوف", tyActiveL: "مفعّل (يظهر في الكروت)",
@@ -138,7 +138,7 @@ const I18N = {
     usName: "Name", usUser: "Username (English)", usUserHint: "Lower-case letters, digits and . _ - — signs in as: {u}", usPass: "Password (8 characters at least)", usGen: "🎲 Generate",
     usRole: "Role", usActiveLbl: "Account active", usEdit: "Edit user", usNewPass: "New password", usSetPass: "Save password", usDel: "Delete user",
     usDelQ: "Tap again to delete {n} for good", usCreated: "Account created — give them these details (shown once)", usPassSet: "Password changed — give them these details",
-    usCred: "Sign-in details", usCopy: "Copy", usCopied: "Copied ✓", usRoleHelp: "Super admin: everything and the users · Manager: everything but the super admin accounts · Admin: everything but the manager and super admin accounts · Storekeeper: items and movements · Mechanic and viewer: read only",
+    usCred: "Sign-in details", usCopy: "Copy", usCopied: "Copied ✓", usRoleHelpLow: "Manager: everything · Admin: everything but the manager accounts · Storekeeper: items and movements · Mechanic and viewer: read only", usRoleHelp: "Super admin: everything and the users · Manager: everything but the super admin accounts · Admin: everything but the manager and super admin accounts · Storekeeper: items and movements · Mechanic and viewer: read only",
     errUserTaken: "That username belongs to another account", errUserBad: "Username: lower-case letters, digits and . _ -, 2 to 32", errPassWeak: "The password needs 8 characters at least",
     errLastAdmin: "Not possible — at least one active super admin must remain", errAdminOnly: "Only a super admin manages super admin accounts", errManagerOnly: "Only a manager or a super admin manages manager accounts", errSelf: "You cannot delete, stop or demote your own account", errFnMissing: "The admin-users function is not deployed on Supabase — deploy it first",
     notConfigured: "The app is not connected to a database yet — fill in public/config.js (the Supabase URL and the public key).",
@@ -245,7 +245,7 @@ const I18N = {
     pushOn: "📱 Turn on notifications on this device", pushIsOn: "🔔 Notifications are on for this device", pushOff: "Turn off", pushTest: "Send a test",
     pushNo: "This browser has no notifications. On an iPhone: add the app to the Home Screen first, then open it from there.", pushDenied: "Notifications are blocked for this site — allow them in the browser settings, then try again.",
     pushDone: "Notifications are on for this device ✓", pushOffT: "Notifications are off for this device", pushTestSent: "Test sent to {n} device(s)", pushFnMissing: "The maint-push function is not deployed on Supabase — deploy it first",
-    pushHint: "A notification every day at 9 AM with the maintenance that is due (super admins, managers and admins).",
+    pushHint: "A notification every day at 9 AM with the maintenance that is due (super admins, managers and admins).", pushHintLow: "A notification every day at 9 AM with the maintenance that is due (managers and admins).",
     tyDesc: "The maintenance types (an oil, a filter, a service) and the days until the next change — picked on the job card.", tyNew: "＋ Type", tyNewT: "New maintenance type", tyEditT: "Edit the type",
     tyName: "Type name", tyNamePh: "e.g. Engine oil Quartz 20W-50", tyKind: "Kind", tk_oil: "🛢 Oil", tk_filter: "🔘 Filter", tk_service: "🔧 Service", tyPart: "Part", tyPartAny: "— general —",
     tyItem: "Linked store item", tyItemNone: "— none —", tyDays: "Remind after (days)", tyEvery: "Every {n} days", tyNone: "No types yet", tyStopped: "Stopped", tyActiveL: "Active (offered on the cards)",
@@ -280,7 +280,7 @@ function applyTheme(mode) {
 const savedTheme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
 /* ---------------- 1) الإعدادات ---------------- */
-const APP_VERSION = '2026.11.25-2';
+const APP_VERSION = '2026.12.21-1';
 const CONFIG = Object.assign({ SUPABASE_URL: '', SUPABASE_ANON_KEY: '', USER_DOMAIN: 'orioncc.com' }, window.MS_CONFIG || {});
 const CONFIGURED = /^https:\/\/[^/]+/.test(CONFIG.SUPABASE_URL) && CONFIG.SUPABASE_ANON_KEY.length > 20 && !/YOUR_/.test(CONFIG.SUPABASE_URL + CONFIG.SUPABASE_ANON_KEY);
 const toEmail = u => { const s = String(u || '').trim().toLowerCase().replace(/\s+/g, '').replace(/^@/, ''); return s.includes('@') ? s : `${s}@${CONFIG.USER_DOMAIN}`; };
@@ -301,6 +301,9 @@ const above = () => (profile && ABOVE[profile.role]) || ROLE_LIST;
 const canTouch = u => !above().includes(u.role);
 const lockedMsg = u => t(u.role === 'admin' ? 'errAdminOnly' : 'errManagerOnly');
 const roleOpts = () => ROLE_LIST.filter(r => !above().includes(r));
+// the super admin is hidden from everyone but a super admin (21 Dec 2026): his accounts, his role and his name in the hints
+const isSuper = () => !!profile && profile.role === 'admin';
+const seen = u => isSuper() || u.role !== 'admin' || u.id === userId;
 const can = id => !!profile && profile.active !== false && (TABS[profile.role] || []).includes(id);
 
 /* ---------------- 2) طبقة البيانات (Supabase فقط هنا) ---------------- */
@@ -1308,8 +1311,8 @@ async function pushBox() {
   const box = $('pushBox'); if (!profile || !canAdmin()) { box.innerHTML = ''; return; }
   if (!pushOK()) { box.innerHTML = `<div class="pushbox"><small>${esc(t('pushNo'))}</small></div>`; return; }
   const { sub } = await pushSub();
-  box.innerHTML = sub ? `<div class="pushbox"><b>${esc(t('pushIsOn'))}</b><button type="button" class="btn-sm" id="pushTestB">${esc(t('pushTest'))}</button><button type="button" class="btn-sm" id="pushOffB">${esc(t('pushOff'))}</button><small>${esc(t('pushHint'))}</small></div>`
-    : `<div class="pushbox"><button type="button" class="primary" id="pushOnB">${esc(t('pushOn'))}</button><small>${esc(t(Notification.permission === 'denied' ? 'pushDenied' : 'pushHint'))}</small></div>`;
+  box.innerHTML = sub ? `<div class="pushbox"><b>${esc(t('pushIsOn'))}</b><button type="button" class="btn-sm" id="pushTestB">${esc(t('pushTest'))}</button><button type="button" class="btn-sm" id="pushOffB">${esc(t('pushOff'))}</button><small>${esc(t(isSuper() ? 'pushHint' : 'pushHintLow'))}</small></div>`
+    : `<div class="pushbox"><button type="button" class="primary" id="pushOnB">${esc(t('pushOn'))}</button><small>${esc(t(Notification.permission === 'denied' ? 'pushDenied' : isSuper() ? 'pushHint' : 'pushHintLow'))}</small></div>`;
 }
 async function pushOn() {
   const perm = await Notification.requestPermission(); if (perm !== 'granted') throw new Error(t('pushDenied'));   // first, inside the tap
@@ -1631,12 +1634,12 @@ const usErr = e => { const m = String(e?.message ?? e ?? '');
 async function loadUsers() {
   if (!canAdmin()) return; const seq = ++US.seq;
   if (!US.rows.length) $('usList').innerHTML = skeleton(4);
-  try { const rows = await repo.userList(); if (seq !== US.seq) return; US.rows = rows; renderUsers(); }
+  try { const rows = await repo.userList(); if (seq !== US.seq) return; US.rows = rows.filter(seen); renderUsers(); }
   catch (e) { if (seq === US.seq) $('usList').innerHTML = `<div class="msg err">${esc(usErr(e))}</div>`; }
 }
 function renderUsers() {
   const n = r => US.rows.filter(u => r === 'all' || (r === 'stopped' ? !u.active : u.role === r)).length;
-  $('usRoles').innerHTML = ['all', ...ROLE_LIST, 'stopped'].filter(r => r === 'all' || n(r)).map(r => `<button type="button" class="chip ${US.role === r ? 'on' : ''}" data-v="${r}">${esc(r === 'all' ? t('usAll') : r === 'stopped' ? t('usStopped') : t(r))} <span class="n">${n(r)}</span></button>`).join('');
+  $('usRoles').innerHTML = ['all', ...ROLE_LIST.filter(r => isSuper() || r !== 'admin'), 'stopped'].filter(r => r === 'all' || n(r)).map(r => `<button type="button" class="chip ${US.role === r ? 'on' : ''}" data-v="${r}">${esc(r === 'all' ? t('usAll') : r === 'stopped' ? t('usStopped') : t(r))} <span class="n">${n(r)}</span></button>`).join('');
   renderUserList();
 }
 function renderUserList() {
@@ -1649,7 +1652,7 @@ function renderUserList() {
       <div class="fa"><div class="acts">${canTouch(u) ? `<button type="button" class="btn-sm" data-act="edit">✎</button><button type="button" class="btn-sm" data-act="pass">🔑</button>${me ? '' : `<button type="button" class="btn-sm" data-act="del">🗑</button>`}` : `<span class="pill mute">🔒</span>`}</div></div></div>`; }).join('')
     : `<div class="empty">${esc(t('usNone'))}</div>`;
 }
-const roleSel = (id, v) => `<select id="${id}">${roleOpts().map(r => `<option value="${r}" ${r === v ? 'selected' : ''}>${esc(t(r))}</option>`).join('')}</select><div class="hint">${esc(t('usRoleHelp'))}</div>`;
+const roleSel = (id, v) => `<select id="${id}">${roleOpts().map(r => `<option value="${r}" ${r === v ? 'selected' : ''}>${esc(t(r))}</option>`).join('')}</select><div class="hint">${esc(t(isSuper() ? 'usRoleHelp' : 'usRoleHelpLow'))}</div>`;
 function credSheet(title, name, username, password) {
   const login = normUser(username), text = `${name}\n${t('username')}: ${login}\n${t('password')}: ${password}\n${location.origin}${location.pathname}`;
   Edit.open(t('usCred'), `<div class="msg ok">${esc(title)}</div><div class="card" style="margin-top:10px"><div class="kv"><span>${esc(t('usName'))}</span><b>${esc(name)}</b></div>
