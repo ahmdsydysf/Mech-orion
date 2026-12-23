@@ -360,6 +360,15 @@ const AR = /[؀-ۿ]/;
     check('created: admin-users create with the cleaned username, the sign-in details shown', cr && cr.body.action === 'create' && cr.body.username === 'new.keeper' && cr.body.role === 'storekeeper' && /new\.keeper/.test(txt(d.getElementById('editBody'))), cr && cr.body);
     d.getElementById('editSheet').classList.add('hidden'); await wait(60);
     check('… and in the list', ur().some(r => /New Keeper/.test(txt(r))), ur().length);
+    click(d.getElementById('btnUserNew')); await wait(30);
+    check('admin: the «shown as super admin» box on a new account', !!d.getElementById('unBadge'), null);
+    set('unName', 'Super Admin'); set('unUser', 'super'); set('unRole', 'deputy'); d.getElementById('unBadge').checked = true; click(d.getElementById('btnEditSave')); await wait(80);
+    d.getElementById('editSheet').classList.add('hidden'); await wait(60);
+    const sa = db.USERS.find(u => u.username === 'super'), saRow = ur().find(r => /Super Admin/.test(txt(r)));
+    check('admin: a deputy shown as super admin — badge sent, «سوبر أدمن» and «فعليًا: أدمن» on its row', sa && sa.role === 'deputy' && sa.badge === 'admin' && saRow && /سوبر أدمن/.test(txt(saRow)) && /فعليًا: أدمن/.test(txt(saRow)), sa && txt(saRow));
+    click(saRow.querySelector('[data-act="edit"]')); await wait(30);
+    check('admin: its edit sheet has the box ticked', d.getElementById('ueBadge')?.checked === true, null);
+    d.getElementById('editSheet').classList.add('hidden'); await wait(20);
     click(ur().find(r => /Mech One/.test(txt(r))).querySelector('[data-act="edit"]')); await wait(30);
     set('ueRole', 'viewer'); d.getElementById('ueActive').checked = false; click(d.getElementById('btnEditSave')); await wait(80);
     check('edited: viewer and stopped', db.USERS.find(u => u.username === 'mech1').role === 'viewer' && db.USERS.find(u => u.username === 'mech1').active === false, db.USERS.find(u => u.username === 'mech1'));
@@ -421,6 +430,14 @@ const AR = /[؀-ۿ]/;
     check('manager: the role help names no super admin', !/سوبر|super/i.test(txt(d.getElementById('editBody'))), txt(d.getElementById('editBody')));
     set('unName', 'Second Mgr'); set('unUser', 'mgr2'); set('unRole', 'manager'); click(d.getElementById('btnEditSave')); await wait(80);
     check('manager: makes a manager account', db.USERS.some(u => u.username === 'mgr2' && u.role === 'manager'), db.USERS.map(u => u.username));
+    check('manager: no «shown as super admin» box for him', !d.getElementById('unBadge'), null);
+    d.getElementById('editSheet').classList.add('hidden'); await wait(20);
+    db.USERS.push({ id: '00000000-0000-0000-0000-0000000000b1', name: 'Shown Boss', username: 'shown', role: 'deputy', badge: 'admin', active: true, created_at: '2026-12-23T08:00:00Z', last_sign_in_at: null });
+    nav('stock'); await wait(30); nav('users'); await wait(80);
+    const sb = ur().find(r => /Shown Boss/.test(txt(r)));
+    check('manager: the badged deputy reads «سوبر أدمن», locked, under the «سوبر أدمن» chip', sb && /سوبر أدمن/.test(txt(sb)) && !/فعليًا/.test(txt(sb)) && /🔒/.test(txt(sb)) && !sb.querySelector('button[data-act]') && /سوبر أدمن/.test(txt(d.getElementById('usRoles'))), sb && txt(sb));
+    const pb = [(await fnS.invoke('admin-users', { body: { action: 'update', id: '00000000-0000-0000-0000-0000000000b1', name: 'x' } })).data.error, (await fnS.invoke('admin-users', { body: { action: 'update', id: db.USERS.find(u => /Karim/.test(u.name)).id, badge: 'admin' } })).data.error];
+    check('manager: the badged account ADMIN_ONLY, and he sets no badge', pb.join() === 'ADMIN_ONLY,FORBIDDEN', pb);
     check('manager: no runtime errors', errors.length === 0, errors);
   }
   // ---------------- the deputy («أدمن»): everything but the manager and admin accounts ----------------
@@ -441,6 +458,13 @@ const AR = /[؀-ۿ]/;
     set('unName', 'Second Dep'); set('unUser', 'dep2'); set('unRole', 'deputy'); click(d.getElementById('btnEditSave')); await wait(80);
     check('deputy: makes a deputy account', db.USERS.some(u => u.username === 'dep2' && u.role === 'deputy'), db.USERS.map(u => u.username));
     check('deputy: no runtime errors', errors.length === 0, errors);
+  }
+  // ---------------- a deputy shown as «سوبر أدمن» (badge, 23 Dec 2026) ----------------
+  {
+    const B = await boot('deputy', { qs: '&badge=admin' }), { d, errors, txt } = B;
+    check('badged deputy: shown as «سوبر أدمن» at the top and in the menu', /سوبر أدمن/.test(txt(d.getElementById('who'))) && /سوبر أدمن/.test(txt(d.getElementById('sheetRole'))), txt(d.getElementById('who')));
+    check('badged deputy: still the deputy\'s tabs', B.tabs() === 'stock,projects,move,moves,filters,jobs,users', B.tabs());
+    check('badged deputy: no runtime errors', errors.length === 0, errors);
   }
   // ---------------- readers ----------------
   for (const role of ['mechanic', 'viewer']) {

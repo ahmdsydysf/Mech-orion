@@ -175,6 +175,13 @@ for (const k of ['M', 'D']) {
 }
 check('the super admin sees himself and every account', (await val('A', `select count(*)::int from ms_user_list() where role = 'admin'`)) >= 1 && (await val('A', `select count(*)::int from profiles where role = 'admin'`)) >= 1, null);
 check('ms_super: the super admin only', (await val('A', `select ms_super()`)) === true && (await val('M', `select ms_super()`)) === false && (await val('D', `select ms_super()`)) === false, null);
+// an account shown as «سوبر أدمن» (badge, 23 Dec 2026)
+await as(null); await db.query(`update profiles set badge = 'admin' where id = $1`, [U.D]);
+check('badge: a deputy shown as super admin — in ms_user_list and ms_bootstrap', (await run('M', `select badge from ms_user_list() where name = 'Dina Deputy'`))[0]?.badge === 'admin' && (await val('D', `select ms_bootstrap()->'profile'->>'badge'`)) === 'admin', null);
+check('badge: listed first, with the super admins', (await run('M', `select name from ms_user_list()`))[0]?.name === 'Dina Deputy', await run('M', `select name from ms_user_list()`));
+check('badge: its powers stay a deputy\'s', (await val('D', `select ms_super()`)) === false && (await val('D', `select ms_admin()`)) === true, null);
+check('badge: never on a real super admin, nor any other value', /profiles_badge_check/.test(await run(null, `update profiles set badge = 'admin' where id = '${U.A}'`)) && /profiles_badge_check/.test(await run(null, `update profiles set badge = 'boss' where id = '${U.K}'`)), null);
+await as(null); await db.query(`update profiles set badge = null where id = $1`, [U.D]);
 check('ms_bootstrap: my profile', (await val('K', `select ms_bootstrap()->'profile'->>'role'`)) === 'storekeeper', null);
 check('ms_set_first_admin: refused once an admin exists, and internal', /MS_ADMIN_EXISTS/.test(await run(null, `select ms_set_first_admin('k@orioncc.com', 'x')`))
   && !(await one(`select has_function_privilege('authenticated', 'ms_set_first_admin(text,text)', 'execute') x`)).x, null);
