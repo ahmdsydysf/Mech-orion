@@ -8,7 +8,7 @@ const I18N = {
     navUsers: "المستخدمون", usersDesc: "حسابات النظام: الأدمن يضيف المستخدمين ويحدد دور كل واحد ويوقفه أو يغيّر كلمة مروره.", userNew: "＋ مستخدم جديد", usSearchPh: "ابحث بالاسم أو اسم المستخدم",
     usAll: "الكل", usStopped: "موقوف", usActive: "فعّال", usNever: "لم يدخل بعد", usLast: "آخر دخول", usYou: "أنت", usNone: "لا يوجد مستخدمون",
     usName: "الاسم", usUser: "اسم المستخدم (بالإنجليزية)", usUserHint: "حروف إنجليزية صغيرة وأرقام و . _ - — سيدخل به: {u}", usPass: "كلمة المرور (8 أحرف على الأقل)", usGen: "🎲 توليد",
-    usRole: "الدور", usActiveLbl: "الحساب فعّال", usEdit: "تعديل المستخدم", usNewPass: "كلمة مرور جديدة", usSetPass: "حفظ كلمة المرور", usDel: "حذف المستخدم",
+    usRole: "الدور", usActiveLbl: "الحساب فعّال", usBadgeLbl: "يظهر للجميع كـ«سوبر أدمن» (وصلاحياته صلاحيات دوره)", usReal: "فعليًا: {r}", usEdit: "تعديل المستخدم", usNewPass: "كلمة مرور جديدة", usSetPass: "حفظ كلمة المرور", usDel: "حذف المستخدم",
     usDelQ: "اضغط مرة أخرى لحذف {n} نهائيًا", usCreated: "تم إنشاء الحساب — أعطه هذه البيانات (لن تظهر مرة أخرى)", usPassSet: "تم تغيير كلمة المرور — أعطه هذه البيانات",
     usCred: "بيانات الدخول", usCopy: "نسخ", usCopied: "تم النسخ ✓", usRoleHelpLow: "المدير: كل الصلاحيات · الأدمن: كل الصلاحيات ما عدا حسابات المدير · أمين المخزن: الأصناف والحركات · الميكانيكي والمشاهد: اطلاع فقط", usRoleHelp: "السوبر أدمن: كل شيء والمستخدمون · المدير: كل الصلاحيات ما عدا حسابات السوبر أدمن · الأدمن: كل الصلاحيات ما عدا حسابات المدير والسوبر أدمن · أمين المخزن: الأصناف والحركات · الميكانيكي والمشاهد: اطلاع فقط",
     errUserTaken: "اسم المستخدم هذا مستخدم لحساب آخر", errUserBad: "اسم المستخدم: حروف إنجليزية صغيرة وأرقام و . _ - من 2 إلى 32", errPassWeak: "كلمة المرور 8 أحرف على الأقل",
@@ -136,7 +136,7 @@ const I18N = {
     navUsers: "Users", usersDesc: "The accounts: the admin adds users, sets each one's role, stops an account or changes its password.", userNew: "＋ New user", usSearchPh: "Search by name or username",
     usAll: "All", usStopped: "Stopped", usActive: "Active", usNever: "Never signed in", usLast: "Last sign-in", usYou: "you", usNone: "No users",
     usName: "Name", usUser: "Username (English)", usUserHint: "Lower-case letters, digits and . _ - — signs in as: {u}", usPass: "Password (8 characters at least)", usGen: "🎲 Generate",
-    usRole: "Role", usActiveLbl: "Account active", usEdit: "Edit user", usNewPass: "New password", usSetPass: "Save password", usDel: "Delete user",
+    usRole: "Role", usActiveLbl: "Account active", usBadgeLbl: "Shown to everyone as «Super admin» (with the powers of its own role)", usReal: "really: {r}", usEdit: "Edit user", usNewPass: "New password", usSetPass: "Save password", usDel: "Delete user",
     usDelQ: "Tap again to delete {n} for good", usCreated: "Account created — give them these details (shown once)", usPassSet: "Password changed — give them these details",
     usCred: "Sign-in details", usCopy: "Copy", usCopied: "Copied ✓", usRoleHelpLow: "Manager: everything · Admin: everything but the manager accounts · Storekeeper: items and movements · Mechanic and viewer: read only", usRoleHelp: "Super admin: everything and the users · Manager: everything but the super admin accounts · Admin: everything but the manager and super admin accounts · Storekeeper: items and movements · Mechanic and viewer: read only",
     errUserTaken: "That username belongs to another account", errUserBad: "Username: lower-case letters, digits and . _ -, 2 to 32", errPassWeak: "The password needs 8 characters at least",
@@ -280,7 +280,7 @@ function applyTheme(mode) {
 const savedTheme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
 /* ---------------- 1) الإعدادات ---------------- */
-const APP_VERSION = '2026.12.21-1';
+const APP_VERSION = '2026.12.23-1';
 const CONFIG = Object.assign({ SUPABASE_URL: '', SUPABASE_ANON_KEY: '', USER_DOMAIN: 'orioncc.com' }, window.MS_CONFIG || {});
 const CONFIGURED = /^https:\/\/[^/]+/.test(CONFIG.SUPABASE_URL) && CONFIG.SUPABASE_ANON_KEY.length > 20 && !/YOUR_/.test(CONFIG.SUPABASE_URL + CONFIG.SUPABASE_ANON_KEY);
 const toEmail = u => { const s = String(u || '').trim().toLowerCase().replace(/\s+/g, '').replace(/^@/, ''); return s.includes('@') ? s : `${s}@${CONFIG.USER_DOMAIN}`; };
@@ -298,12 +298,15 @@ const canEditJob = c => canEdit() || (canJob() && !!c && c.created_by === userId
 // the roles above mine: I never touch such an account nor give such a role (a manager: the admin; a deputy: the admin, the manager)
 const ABOVE = { admin: [], manager: ['admin'], deputy: ['admin', 'manager'] };
 const above = () => (profile && ABOVE[profile.role]) || ROLE_LIST;
-const canTouch = u => !above().includes(u.role);
-const lockedMsg = u => t(u.role === 'admin' ? 'errAdminOnly' : 'errManagerOnly');
+const canTouch = u => !above().includes(u.role) && !(u.badge === 'admin' && !isSuper() && u.id !== userId);
+const lockedMsg = u => t(shown(u) === 'admin' ? 'errAdminOnly' : 'errManagerOnly');
 const roleOpts = () => ROLE_LIST.filter(r => !above().includes(r));
 // the super admin is hidden from everyone but a super admin (21 Dec 2026): his accounts, his role and his name in the hints
 const isSuper = () => !!profile && profile.role === 'admin';
 const seen = u => isSuper() || u.role !== 'admin' || u.id === userId;
+// an account with badge 'admin' reads «سوبر أدمن» everywhere, with the powers of its own role (23 Dec 2026); only a super admin
+// touches it (admin-users says ADMIN_ONLY to anyone else), as with a real one
+const shown = u => (u && u.badge) || (u && u.role);
 const can = id => !!profile && profile.active !== false && (TABS[profile.role] || []).includes(id);
 
 /* ---------------- 2) طبقة البيانات (Supabase فقط هنا) ---------------- */
@@ -1638,20 +1641,21 @@ async function loadUsers() {
   catch (e) { if (seq === US.seq) $('usList').innerHTML = `<div class="msg err">${esc(usErr(e))}</div>`; }
 }
 function renderUsers() {
-  const n = r => US.rows.filter(u => r === 'all' || (r === 'stopped' ? !u.active : u.role === r)).length;
-  $('usRoles').innerHTML = ['all', ...ROLE_LIST.filter(r => isSuper() || r !== 'admin'), 'stopped'].filter(r => r === 'all' || n(r)).map(r => `<button type="button" class="chip ${US.role === r ? 'on' : ''}" data-v="${r}">${esc(r === 'all' ? t('usAll') : r === 'stopped' ? t('usStopped') : t(r))} <span class="n">${n(r)}</span></button>`).join('');
+  const n = r => US.rows.filter(u => r === 'all' || (r === 'stopped' ? !u.active : shown(u) === r)).length;
+  $('usRoles').innerHTML = ['all', ...ROLE_LIST, 'stopped'].filter(r => r === 'all' || n(r)).map(r => `<button type="button" class="chip ${US.role === r ? 'on' : ''}" data-v="${r}">${esc(r === 'all' ? t('usAll') : r === 'stopped' ? t('usStopped') : t(r))} <span class="n">${n(r)}</span></button>`).join('');
   renderUserList();
 }
 function renderUserList() {
   const q = US.q.trim();
-  const rows = US.rows.filter(u => (US.role === 'all' || (US.role === 'stopped' ? !u.active : u.role === US.role)) && qHit(q, u.name, u.username, t(u.role)));
+  const rows = US.rows.filter(u => (US.role === 'all' || (US.role === 'stopped' ? !u.active : shown(u) === US.role)) && qHit(q, u.name, u.username, t(shown(u))));
   $('usList').innerHTML = rows.length ? rows.map(u => { const me = u.id === userId;
     return `<div class="frow ${u.active ? '' : 'off'}" data-id="${esc(u.id)}"><div class="fb" data-act="edit"><div class="fn">${esc(u.name || '—')}${me ? ` <span class="pill mute">${esc(t('usYou'))}</span>` : ''}</div>
-      <div class="fs"><span class="pill ${u.role === 'admin' ? 'err' : u.role === 'manager' || u.role === 'deputy' ? 'warn' : u.role === 'storekeeper' ? 'ok' : 'mute'}">${esc(t(u.role))}</span>${u.active ? '' : `<span class="pill mute">⏸ ${esc(t('usStopped'))}</span>`}<span class="ltr muted">${esc(u.username || '')}</span></div>
+      <div class="fs"><span class="pill ${shown(u) === 'admin' ? 'err' : u.role === 'manager' || u.role === 'deputy' ? 'warn' : u.role === 'storekeeper' ? 'ok' : 'mute'}">${esc(t(shown(u)))}</span>${u.badge && isSuper() ? `<span class="muted">${esc(t('usReal', { r: t(u.role) }))}</span>` : ''}${u.active ? '' : `<span class="pill mute">⏸ ${esc(t('usStopped'))}</span>`}<span class="ltr muted">${esc(u.username || '')}</span></div>
       <div class="fx">${esc(t('usLast'))}: ${u.last_sign_in_at ? esc(fmtDT(u.last_sign_in_at)) : esc(t('usNever'))}</div></div>
       <div class="fa"><div class="acts">${canTouch(u) ? `<button type="button" class="btn-sm" data-act="edit">✎</button><button type="button" class="btn-sm" data-act="pass">🔑</button>${me ? '' : `<button type="button" class="btn-sm" data-act="del">🗑</button>`}` : `<span class="pill mute">🔒</span>`}</div></div></div>`; }).join('')
     : `<div class="empty">${esc(t('usNone'))}</div>`;
 }
+const badgeChk = (id, on) => isSuper() ? `<label class="chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${esc(t('usBadgeLbl'))}</label>` : '';
 const roleSel = (id, v) => `<select id="${id}">${roleOpts().map(r => `<option value="${r}" ${r === v ? 'selected' : ''}>${esc(t(r))}</option>`).join('')}</select><div class="hint">${esc(t(isSuper() ? 'usRoleHelp' : 'usRoleHelpLow'))}</div>`;
 function credSheet(title, name, username, password) {
   const login = normUser(username), text = `${name}\n${t('username')}: ${login}\n${t('password')}: ${password}\n${location.origin}${location.pathname}`;
@@ -1664,10 +1668,10 @@ function userNewSheet() {
   Edit.open(t('userNew').replace('＋', '').trim(), `<label for="unName">${esc(t('usName'))}</label><input id="unName" type="text" maxlength="80">
     <label for="unUser">${esc(t('usUser'))}</label><input id="unUser" type="text" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40"><div class="hint" id="unUserHint"></div>
     <label for="unPass">${esc(t('usPass'))}</label><div class="mrow"><input id="unPass" type="text" dir="ltr" autocomplete="new-password" maxlength="72"><button type="button" class="btn-sm" id="unGen">${esc(t('usGen'))}</button></div>
-    <label for="unRole">${esc(t('usRole'))}</label>${roleSel('unRole', 'mechanic')}`, async () => {
-    const name = $('unName').value.trim(), username = normUser($('unUser').value), password = $('unPass').value, role = $('unRole').value;
+    <label for="unRole">${esc(t('usRole'))}</label>${roleSel('unRole', 'mechanic')}${badgeChk('unBadge', false)}`, async () => {
+    const name = $('unName').value.trim(), username = normUser($('unUser').value), password = $('unPass').value, role = $('unRole').value, badge = $('unBadge')?.checked && role !== 'admin' ? 'admin' : null;
     if (!name) throw new Error(t('errNameReq')); if (!userOk(username)) throw new Error(t('errUserBad')); if (password.length < 8) throw new Error(t('errPassWeak'));
-    try { await repo.admin('create', { name, username, password, role }); } catch (e) { throw new Error(usErr(e)); }
+    try { await repo.admin('create', { name, username, password, role, ...(badge ? { badge } : {}) }); } catch (e) { throw new Error(usErr(e)); }
     loadUsers(); setTimeout(() => credSheet(t('usCreated'), name, username, password), 0); return 'keep';
   }, t('userNew').replace('＋', '').trim());
   const hint = () => { const u = normUser($('unUser').value); $('unUserHint').textContent = u ? t('usUserHint', { u: toEmail(u) }) : ''; };
@@ -1676,15 +1680,16 @@ function userNewSheet() {
 function userEditSheet(u) {
   const me = u.id === userId;
   Edit.open(t('usEdit'), `<div class="muted ltr">${esc(u.username || '')}</div><label for="ueName">${esc(t('usName'))}</label><input id="ueName" type="text" maxlength="80" value="${esc(u.name || '')}">
-    <label for="ueRole">${esc(t('usRole'))}</label>${roleSel('ueRole', u.role)}
+    ${me && u.badge ? '' : `<label for="ueRole">${esc(t('usRole'))}</label>${roleSel('ueRole', u.role)}`}${u.role === 'admin' ? '' : badgeChk('ueBadge', u.badge === 'admin')}
     <label class="chk"><input type="checkbox" id="ueActive" ${u.active ? 'checked' : ''} ${me ? 'disabled' : ''}> ${esc(t('usActiveLbl'))}</label>`, async () => {
-    const name = $('ueName').value.trim(), role = $('ueRole').value, active = $('ueActive').checked;
+    const name = $('ueName').value.trim(), role = $('ueRole') ? $('ueRole').value : u.role, active = $('ueActive').checked;
+    const badge = $('ueBadge') ? ($('ueBadge').checked && role !== 'admin' ? 'admin' : null) : undefined;
     if (!name) throw new Error(t('errNameReq'));
-    try { await repo.admin('update', { id: u.id, name, role, active }); } catch (e) { throw new Error(usErr(e)); }
-    Object.assign(u, { name, role, active }); renderUsers(); loadUsers();
-    if (me) { profile.name = name; $('who').textContent = `${profile.name} · ${t(profile.role)}`; }
+    try { await repo.admin('update', { id: u.id, name, role, active, ...(badge !== undefined ? { badge } : {}) }); } catch (e) { throw new Error(usErr(e)); }
+    Object.assign(u, { name, role, active }, badge !== undefined ? { badge } : {}); renderUsers(); loadUsers();
+    if (me) { profile.name = name; $('who').textContent = `${profile.name} · ${t(shown(profile))}`; }
   });
-  Picker.attach($('ueRole'), 'usRole');
+  if ($('ueRole')) Picker.attach($('ueRole'), 'usRole');
 }
 function userPassSheet(u) {
   Edit.open(t('usNewPass') + ' — ' + (u.name || ''), `<label for="upPass">${esc(t('usPass'))}</label><div class="mrow"><input id="upPass" type="text" dir="ltr" autocomplete="new-password" maxlength="72"><button type="button" class="btn-sm" id="upGen">${esc(t('usGen'))}</button></div>`, async () => {
@@ -1745,9 +1750,9 @@ async function enter(user) {
   profile = boot?.profile; if (!profile) { msg('loginMsg', t('errProfile'), 'err'); show('login'); await repo.signOut(); return; }
   const SETTINGS = boot.settings || {};
   if (SETTINGS.idle_logout_min != null && Number(SETTINGS.idle_logout_min) >= 0) IDLE_MIN = Number(SETTINGS.idle_logout_min);
-  $('who').textContent = `${profile.name} · ${t(profile.role)}`;
+  $('who').textContent = `${profile.name} · ${t(shown(profile))}`;
   const ini = (profile.name || '?').trim()[0].toUpperCase(); $('avatarInitial').textContent = ini; $('avatarInitial2').textContent = ini;
-  $('sheetName').textContent = profile.name; $('sheetRole').textContent = t(profile.role); $('sheetVersion').textContent = t('versionLbl') + ' ' + APP_VERSION;
+  $('sheetName').textContent = profile.name; $('sheetRole').textContent = t(shown(profile)); $('sheetVersion').textContent = t('versionLbl') + ' ' + APP_VERSION;
   $('btnMenu').classList.remove('hidden'); $('lang').classList.add('hidden'); idleReset();
   if (!TABS[profile.role] || profile.active === false) { refreshSheetRows(); $('nav').classList.add('hidden'); show('noaccess'); return; }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('hidden', !can(b.dataset.s)));
@@ -1784,7 +1789,7 @@ $('btnMenu').onclick = () => openSheet(true);
 $('sheetBackdrop').onclick = () => openSheet(false);
 $('langChips').onclick = e => { const b = e.target.closest('button'); if (b) { $('lang').value = b.dataset.l; $('lang').dispatchEvent(new Event('change')); } };
 // a language change redraws what is already drawn: the screen on show and the form's pickers
-$('lang').onchange = e => { applyLang(e.target.value); if (profile) { $('sheetRole').textContent = t(profile.role); $('who').textContent = `${profile.name} · ${t(profile.role)}`; rerender(); } };
+$('lang').onchange = e => { applyLang(e.target.value); if (profile) { $('sheetRole').textContent = t(shown(profile)); $('who').textContent = `${profile.name} · ${t(shown(profile))}`; rerender(); } };
 $('btnTheme').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $('stars').innerHTML = Array.from({ length: 26 }, (_, i) => `<i class="${i % 5 === 0 ? 'b' : ''}" style="left:${(i * 37 + 11) % 100}%;top:${(i * 53 + 7) % 100}%;animation-delay:${(i * 137) % 3000}ms;animation-duration:${2200 + (i * 211) % 2000}ms"></i>`).join('');
 applyLang(lang); applyTheme(savedTheme); show('login');

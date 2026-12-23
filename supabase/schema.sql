@@ -47,6 +47,7 @@ language sql stable security definer set search_path = public as $fn$
 $fn$;
 
 -- the admin's list of accounts, with their last sign-in
+drop function if exists ms_user_list();   -- its columns grew (badge, 23 Dec 2026): a re-run drops it first
 create or replace function ms_user_list() returns table(id uuid, name text, username text, role text, active boolean, created_at timestamptz, last_sign_in_at timestamptz)
 language plpgsql stable security definer set search_path = public, auth as $fn$
 begin
@@ -1394,6 +1395,7 @@ create or replace function ms_super() returns boolean
 language sql stable security definer set search_path = public as $fn$
   select coalesce((select p.role = 'admin' and p.active from profiles p where p.id = auth.uid()), false);
 $fn$;
+drop function if exists ms_user_list();   -- its columns grew (badge, 23 Dec 2026): a re-run drops it first
 create or replace function ms_user_list() returns table(id uuid, name text, username text, role text, active boolean, created_at timestamptz, last_sign_in_at timestamptz)
 language plpgsql stable security definer set search_path = public, auth as $fn$
 begin
@@ -1410,4 +1412,33 @@ grant execute on function ms_super() to authenticated, service_role;
 revoke execute on function ms_super() from public, anon;
 grant execute on function ms_user_list() to authenticated, service_role;
 revoke execute on function ms_user_list() from public, anon;
+notify pgrst, 'reload schema';
+
+-- ---------- 15. an account shown as «سوبر أدمن» with the powers of its own role (23 Dec 2026) ----------
+-- The owner: «محتاج اعمل اكونت نوعه admin بس اسمه super admin وتظهر انه super admin». profiles.badge = 'admin' makes an account
+-- (a deputy, «أدمن») read «سوبر أدمن» on every screen; its powers stay those of its role. Only a super admin sets it (admin-users),
+-- and a manager or a deputy cannot touch such an account, as with a real super admin (ADMIN_ONLY).
+alter table profiles add column if not exists badge text;
+alter table profiles drop constraint if exists profiles_badge_check;
+alter table profiles add constraint profiles_badge_check check (badge is null or (badge = 'admin' and role <> 'admin'));
+create or replace function ms_bootstrap() returns jsonb
+language sql stable security definer set search_path = public as $fn$
+  select jsonb_build_object('profile', (select jsonb_build_object('id', p.id, 'name', p.name, 'username', p.username, 'role', p.role, 'active', p.active, 'badge', p.badge)
+                                          from profiles p where p.id = auth.uid()),
+                            'today', (now() at time zone 'Asia/Dubai')::date);
+$fn$;
+drop function if exists ms_user_list();
+create or replace function ms_user_list() returns table(id uuid, name text, username text, role text, active boolean, created_at timestamptz, last_sign_in_at timestamptz, badge text)
+language plpgsql stable security definer set search_path = public, auth as $fn$
+begin
+  if not exists (select 1 from profiles me where me.id = auth.uid() and me.role in ('admin', 'manager', 'deputy') and me.active) then raise exception 'MS_FORBIDDEN'; end if;
+  return query select p.id, p.name, p.username, p.role, p.active, p.created_at, u.last_sign_in_at, p.badge
+    from profiles p left join auth.users u on u.id = p.id
+   where p.role <> 'admin' or p.id = auth.uid() or ms_super()
+   order by case coalesce(p.badge, p.role) when 'admin' then 1 when 'manager' then 2 when 'deputy' then 3 when 'storekeeper' then 4 when 'mechanic' then 5 else 6 end, lower(p.name);
+end $fn$;
+grant execute on function ms_user_list() to authenticated, service_role;
+revoke execute on function ms_user_list() from public, anon;
+grant execute on function ms_bootstrap() to authenticated, service_role;
+revoke execute on function ms_bootstrap() from public, anon;
 notify pgrst, 'reload schema';

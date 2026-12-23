@@ -32,12 +32,14 @@ function adminFn(b) {
   if (b.action === 'create') { const un = String(b.username || '').toLowerCase(); if (!String(b.name || '').trim()) return { error: 'NAME_REQUIRED' };
     if (!/^[a-z0-9][a-z0-9._-]{1,31}$/.test(un)) return { error: 'USERNAME_INVALID' }; if (String(b.password || '').length < 8) return { error: 'PASSWORD_WEAK' };
     if (ABOVE.includes(b.role)) return { error: HID(b.role) ? 'ROLE_INVALID' : LOCK(b.role) }; if (USERS.some(u => u.username === un)) return { error: 'USERNAME_TAKEN' }; const id = '00000000-0000-0000-0000-' + String(++nid).padStart(12, '0');
-    USERS.push({ id, name: b.name.trim(), username: un, role: b.role, active: true, created_at: new Date().toISOString(), last_sign_in_at: null }); return { ok: true, id, username: un }; }
-  const u = USERS.find(x => x.id === b.id); if (!u || HID(u.role)) return { error: 'NOT_FOUND' }; if (ABOVE.includes(u.role)) return { error: LOCK(u.role) }; if (ABOVE.includes(b.role)) return { error: HID(b.role) ? 'ROLE_INVALID' : LOCK(b.role) };
+    if (b.badge && (!ISADM || b.role === 'admin')) return { error: 'ROLE_INVALID' };
+    USERS.push({ id, name: b.name.trim(), username: un, role: b.role, badge: b.badge === 'admin' ? 'admin' : null, active: true, created_at: new Date().toISOString(), last_sign_in_at: null }); return { ok: true, id, username: un }; }
+  const u = USERS.find(x => x.id === b.id); if (!u || HID(u.role)) return { error: 'NOT_FOUND' }; if (ABOVE.includes(u.role)) return { error: LOCK(u.role) }; if (u.badge === 'admin' && !ISADM && u.id !== ME) return { error: 'ADMIN_ONLY' }; if (ABOVE.includes(b.role)) return { error: HID(b.role) ? 'ROLE_INVALID' : LOCK(b.role) };
   if (b.action === 'update') { const loses = u.role === 'admin' && u.active && ((b.role && b.role !== 'admin') || b.active === false);
     if (u.id === ME && loses) return { error: 'SELF' }; if (loses && admins() <= 1) return { error: 'LAST_ADMIN' };
     if (b.password !== undefined && String(b.password).length < 8) return { error: 'PASSWORD_WEAK' };
-    ['name', 'role', 'active'].forEach(k => { if (b[k] !== undefined) u[k] = b[k]; }); return { ok: true }; }
+    if (b.badge !== undefined && !ISADM) return { error: 'FORBIDDEN' };
+    ['name', 'role', 'active', 'badge'].forEach(k => { if (b[k] !== undefined) u[k] = b[k]; }); if (u.role === 'admin') u.badge = null; return { ok: true }; }
   if (b.action === 'delete') { if (u.id === ME) return { error: 'SELF' }; USERS.splice(USERS.indexOf(u), 1); return { ok: true }; }
   return { error: 'BAD_REQUEST' };
 }
@@ -215,7 +217,7 @@ window.supabase = { createClient: () => ({
   rpc: (n, a) => thenable(() => {
     window.__calls.push({ rpc: n, a });
     if (NO463 && /^ms_/.test(n)) return { error: { code: 'PGRST202', message: 'Could not find the function public.' + n + ' in the schema cache' } };
-    if (n === 'ms_bootstrap') return { data: { profile: { id: ROLE === 'admin' ? USERS[0].id : 'u-' + ROLE, name: NAMES[ROLE] || 'X', username: ROLE, role: RROLE, active: ACTIVE }, settings: {} } };
+    if (n === 'ms_bootstrap') return { data: { profile: { id: ROLE === 'admin' ? USERS[0].id : 'u-' + ROLE, name: NAMES[ROLE] || 'X', username: ROLE, role: RROLE, active: ACTIVE, badge: Q.get('badge') || null }, settings: {} } };
     if (n === 'ms_user_list') return ADMIN ? { data: USERS.filter(u => !HID(u.role)).map(u => ({ ...u })) } : err('FORBIDDEN');
     if (!READ && /^ms_/.test(n) && n !== 'ms_post' && n !== 'ms_void') return { data: [] };
     if (n === 'ms_stock_list') return { data: stockList() };

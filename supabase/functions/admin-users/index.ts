@@ -6,6 +6,7 @@
 // POST { action: 'create', name, username, password, role }
 //      { action: 'update', id, name?, role?, active?, password? }
 //      { action: 'delete', id }
+//      (create / update may carry badge: 'admin' | null — shown as «سوبر أدمن»; only a super admin sets it)
 //      { action: 'ping' }
 // Answers 200 { ok: true, ... } or 200 { error: CODE } — FORBIDDEN, USERNAME_INVALID, USERNAME_TAKEN, PASSWORD_WEAK, ROLE_INVALID,
 // NAME_REQUIRED, NOT_FOUND, SELF, LAST_ADMIN, ADMIN_ONLY, MANAGER_ONLY, BAD_REQUEST. Only an ACTIVE admin, manager or deputy may
@@ -71,6 +72,8 @@ Deno.serve(async (req) => {
       const username = normUser(body.username);
       const password = String(body.password ?? '');
       const role = String(body.role ?? 'mechanic');
+      const badge = body.badge === 'admin' ? 'admin' : null;
+      if (badge && (mine.role !== 'admin' || role === 'admin')) return json({ error: 'ROLE_INVALID' });
       if (!name) return json({ error: 'NAME_REQUIRED' });
       if (!userOk(username)) return json({ error: 'USERNAME_INVALID' });
       if (password.length < 8) return json({ error: 'PASSWORD_WEAK' });
@@ -82,22 +85,26 @@ Deno.serve(async (req) => {
         if (/already|registered|exists/i.test(String(error?.message))) return json({ error: 'USERNAME_TAKEN' });
         throw error;
       }
-      const { error: pErr } = await admin.from('profiles').upsert({ id: made.user.id, name, username, role, active: true, updated_at: new Date().toISOString() });
+      const { error: pErr } = await admin.from('profiles').upsert({ id: made.user.id, name, username, role, badge, active: true, updated_at: new Date().toISOString() });
       if (pErr) { await admin.auth.admin.deleteUser(made.user.id); throw pErr; }
       return json({ ok: true, id: made.user.id, username, email });
     }
 
     const id = String(body.id ?? '');
     if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'BAD_REQUEST' });
-    const { data: target } = await admin.from('profiles').select('id, role, active, username').eq('id', id).maybeSingle();
+    const { data: target } = await admin.from('profiles').select('id, role, active, username, badge').eq('id', id).maybeSingle();
     if (!target || hidden(target.role)) return json({ error: 'NOT_FOUND' });   // the super admin: not there for anyone below him
     if (above.includes(target.role)) return json({ error: lockedErr(target.role) });
+    // an account shown as «سوبر أدمن» (badge, 23 Dec 2026): locked to everyone but a super admin, as a real one is
+    if (target.badge === 'admin' && mine.role !== 'admin' && id !== me) return json({ error: 'ADMIN_ONLY' });
 
     if (action === 'update') {
       const patch: Record<string, unknown> = {};
       if (body.name !== undefined) { const n = String(body.name).trim().slice(0, 80); if (!n) return json({ error: 'NAME_REQUIRED' }); patch.name = n; }
       if (body.role !== undefined) { const r = String(body.role); if (!ROLES.includes(r)) return json({ error: 'ROLE_INVALID' }); if (above.includes(r)) return json({ error: hidden(r) ? 'ROLE_INVALID' : lockedErr(r) }); patch.role = r; }
       if (body.active !== undefined) patch.active = !!body.active;
+      if (body.badge !== undefined) { if (mine.role !== 'admin') return json({ error: 'FORBIDDEN' }); patch.badge = body.badge === 'admin' ? 'admin' : null; }
+      if ((patch.role ?? target.role) === 'admin') { if (patch.badge) return json({ error: 'ROLE_INVALID' }); if (target.badge) patch.badge = null; }
       const losesAdmin = target.role === 'admin' && target.active && ((patch.role !== undefined && patch.role !== 'admin') || patch.active === false);
       if (id === me && losesAdmin) return json({ error: 'SELF' });
       if (losesAdmin && (await activeAdmins()) <= 1) return json({ error: 'LAST_ADMIN' });
